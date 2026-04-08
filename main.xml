@@ -1,0 +1,891 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="./sproject_html.xsl"?>
+<!DOCTYPE sproject SYSTEM "sproject.dtd">
+<sproject>
+    <course database="Oracle" version="11">
+        <cname>Databázové systémy</cname>
+            <code>BI-DBS.21</code>
+            <semester>B232</semester>
+            <seminar>Středa 11:00, Lichý týden, paralelka 1247713532205</seminar>
+    </course>
+        <author>
+            <aname>Emma Tekulová</aname>
+            <uname>tekulemm</uname>
+            <email>tekulemm@fit.cvut.cz</email>
+        </author>
+    <content>
+        <declaration>I declare that I have developed my semestral work independently. All the sources I used are listed in the section References.</declaration>
+            <title>Enzýmy</title>
+        <description>
+            <title>Popis</title>
+                    <para>Bioinformatika kombinuje dve zaujímavé oblasti vedy. Každá si pri ich štúdiu, vyžaduje úplne rozličné prístupy. Informatika, tak ako sa ju učíme u nás na odbore, je viac praktická a logická. Naopak biológia je omnoho viac memorovacia. </para>
+                    <para> V mojom štúdiu sa stretnem alebo som sa už stretla s predmetmi ako sú biológia II, biochémia I a II, mikrobiológia a ďalšie. Pojem, ktorý majú tieto predmety spoločný sú práve enzýmy. Je ich naozaj mnoho a vyžaduje sa, aby sme ich vedeli. Preto bude táto databáza venovaná špecifickým enzýmom spomenutých v týchto predmetoch, ktoré sa potrebujeme naučiť počas štúdia. **Enzýmy** sú proteínové látky, ktoré znižujú aktivačnú energiu reakcií, čo znamená, že reakcie prebehnú &quot;rýchlejšie&quot;. Každý má rozdielny *názov* veľmi podstatné je aj *univerzálne* *ID* - [CAS](https://www.cas.org/cas-data/cas-registry) kód. Ďalej patria do 7  **tried** a  *podtried*, podľa toho čo katalyzujú. Urýchlujú rôzne  **reakcie** (každá má minimálne jeden *reaktant* a jeden *produkt*, no v databáze pripustíme aj viac).  Reakcie patria do rôznych **biochemických dejov**, v prípade, že tieto reakcie v daných biochemických dejoch neprebiehajú  tak spôsobujú  rôzne **choroby** s rôznymi *názvami* a *primarnymi_priznakmi*. Ďalej  môžu a nemusia  potrebovať  vo svojej **štruktúre** *prostetickú skupinu* , *koenzým* alebo *kofaktor.*   Toto sú látky, ktoré enzým potrebuje získať aby sa stal aktívnym a vedel správne fungovať. Enzýmy sa nachádzajú aj v rôznych **miestach** nášho tela alebo bunky, na jednom mieste sa *produkujú*, na druhom *účinkujú*. A nakoniec budú klasifikované pomocou toho v akom **predmete** sa u nás vyučujú, pre jednoduchú identifikáciu potrebných enzýmov na skúšky.</para>
+                    <para></para>
+        </description>
+        <data_model>
+            <title>Conceptual schema</title>
+            <dm_picture>
+                <mediaobject>
+                    <imageobject>
+                        <imagedata fileref="conceptual_schema.png"/>
+                    </imageobject>
+                </mediaobject>
+            </dm_picture>
+            <dm_discussion>
+                        <para>Smyčky sa mi v schéme nevyskytli. Smyčku *Enzym*, *Reakcia*, *Trieda*, som vyriešila preusporiadaním vzťahov medzi týmito entitatami. Teraz môže byť niektorá zo 7 tried prázdna - bez enzýmu. Ale ak má enzým, tak tento enzým vždy musí mať aj svoju reakciu,  teda táto trieda bude mať všekty reakcie, ktoré do nej spadajú.</para>
+            </dm_discussion>
+        </data_model>
+        <relational_model>
+            <title>Relační schema</title>
+            <rm_picture>
+                <mediaobject>
+                    <imageobject>
+                        <imagedata fileref="relational_schema.png"/>
+                    </imageobject>
+                </mediaobject>
+            </rm_picture>
+        </relational_model>
+        <queries>
+            <title>Dotazy</title>
+            <dotazy>
+                    <dotaz dotaz_id="D11">
+                        <popis_dotazu>
+                                <para>Zoznam enzýmov, ktoré patria do triedy oxidoreduktáz.</para>
+                        </popis_dotazu>
+                            <relacni_algebra>enzym (trieda_nazov=&apos;oxidoreduktáza&apos;)</relacni_algebra>
+                            <sql>SELECT DISTINCT *
+FROM enzym e
+WHERE trieda_nazov=&apos;oxidoreduktáza&apos;;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D2">
+                        <popis_dotazu>
+                                <para>Názov choroby, ktorá spôsobuje poruchu v citrátovom cykle (špecifický biochemický dej).</para>
+                        </popis_dotazu>
+                            <relacni_algebra>{biochemicky_dej(nazov=&apos;citrátový cyklus&apos;)[biochemicky_dej.id_dej=choroba.id_dej&gt;choroba}[nazov]</relacni_algebra>
+                            <sql>SELECT DISTINCT nazov
+FROM CHOROBA
+WHERE EXISTS (
+    SELECT DISTINCT 1
+    FROM (
+        SELECT DISTINCT *
+        FROM BIOCHEMICKY_DEJ
+        WHERE nazov = &apos;citrátový cyklus&apos;
+    ) R1
+    WHERE R1.id_dej = CHOROBA.id_dej
+);</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D3">
+                        <popis_dotazu>
+                                <para>Zoznam všetkých reakcií, ktoré katalyzujú enzými z triedy hydroláz.</para>
+                        </popis_dotazu>
+                            <relacni_algebra>trieda(trieda_nazov= &apos;hydroláza&apos;)*&gt;enzym*&gt;enzym_reakcia*&gt;reakcia</relacni_algebra>
+                            <sql>SELECT DISTINCT r.id_reakcia, r.reaktant_1, r.reaktant_2, r.produkt_1, r.produkt_2
+FROM reakcia r
+ JOIN  ENZYM_REAKCIA er ON er.id_reakcia = r.id_reakcia
+    JOIN ENZYM e ON e.id_enzym = er.id_enzym
+        JOIN trieda t ON e.trieda_nazov = t.trieda_nazov
+                WHERE  	t.trieda_nazov = &apos;hydroláza&apos;;
+        </sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D4">
+                        <popis_dotazu>
+                                <para>Zoznam  názvov enzýmov, ktorých miesto pôsobenia je LEN v cytosole.
+(sú enzými ktoré pôsobia aj v cytosole aj inde - tie nechceme).</para>
+                        </popis_dotazu>
+                            <relacni_algebra>{{miesto(miesto_posobenia = &apos;cytosol&apos;)*&gt;enzym_miesto*&gt;enzym}\{miesto(miesto_posobenia != &apos;cytosol&apos;)*&gt;enzym_miesto*&gt;enzym}}[nazov]</relacni_algebra>
+                            <sql>SELECT DISTINCT nazov
+FROM enzym e
+    NATURAL JOIN (
+        SELECT DISTINCT *
+        FROM enzym_miesto
+            NATURAL JOIN (
+                SELECT DISTINCT *
+                FROM miesto
+                WHERE miesto_posobenia = &apos;cytosol&apos;
+    ))
+    EXCEPT
+    SELECT DISTINCT nazov
+FROM enzym e
+    NATURAL JOIN (
+        SELECT DISTINCT *
+        FROM enzym_miesto
+            NATURAL JOIN (
+                SELECT DISTINCT *
+                FROM miesto
+                WHERE miesto_posobenia != &apos;cytosol&apos;
+
+    ));
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D5">
+                        <popis_dotazu>
+                                <para>Zoznam názvov enzýmov, ktoré sú učené vo všetkých predmetoch.</para>
+                        </popis_dotazu>
+                            <relacni_algebra>{{enzym_predmet[id_enzym, predmet_nazov]÷predmet[predmet_nazov]}*&gt;enzym}[nazov]</relacni_algebra>
+                            <sql>SELECT DISTINCT nazov 
+FROM 
+
+(SELECT e.id_enzym, e.nazov
+FROM enzym e
+JOIN enzym_predmet ep ON ep.id_enzym=e.id_enzym
+EXCEPT
+SELECT id_enzym, nazov
+FROM (
+
+(SELECT nazov, predmet_nazov,e.id_enzym
+FROM enzym e
+CROSS JOIN (
+    SELECT DISTINCT *
+    FROM enzym_predmet 
+)
+EXCEPT 
+SELECT e.nazov, ep.predmet_nazov,e.id_enzym
+FROM enzym e
+JOIN enzym_predmet ep ON ep.id_enzym=e.id_enzym
+
+)))
+
+
+;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D6">
+                        <popis_dotazu>
+                                <para>Zoznam CAS čísiel enzýmov, ktoré nemajú žiadnu pridanú štruktúru.
+(teda neexistuje k nim tabulka s pridana_struktura).</para>
+                        </popis_dotazu>
+                            <relacni_algebra>{{enzym [id_enzym]
+\ 
+{pridana_struktura*&gt; enzym_pridana_struktura*&gt;enzym }[id_enzym]}*&gt;enzym}[cas_cislo]</relacni_algebra>
+                            <sql>SELECT DISTINCT cas_cislo
+FROM enzym
+
+EXCEPT
+SELECT e.cas_cislo
+FROM enzym e
+JOIN enzym_pridana_struktura eps ON eps.id_enzym = e.id_enzym
+JOIN pridana_struktura ps ON eps.id_pridana_struktura = ps.id_pridana_struktura;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D7">
+                        <popis_dotazu>
+                                <para>Zoznam primárnych príznakov chorôb, ktoré spôsobuje nefunkcia enzýmov z triedy izomeráza.</para>
+                        </popis_dotazu>
+                            <relacni_algebra>{enzym(trieda_nazov= &apos;izomeráza&apos;)*&gt;enzym_reakcia*&gt;biochemicky_dej_reakcia*&gt;choroba}[primarny_priznak]</relacni_algebra>
+                            <sql>SELECT DISTINCT ch.primarny_priznak
+FROM choroba ch
+JOIN biochemicky_dej_reakcia bdr ON ch.id_dej = bdr.id_dej
+JOIN enzym_reakcia er ON er.id_reakcia = bdr.id_reakcia
+JOIN enzym e ON er.id_enzym = e.id_enzym
+WHERE trieda_nazov=&apos;izomeráza&apos;;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D8">
+                        <popis_dotazu>
+                                <para>Zoznam enzýmov, ktoré nie sú v triede ani hydroláz ani transferáz ani ligáz.</para>
+                        </popis_dotazu>
+                            <relacni_algebra>enzym(trieda_nazov!=&apos;hydroláza&apos; ∧trieda_nazov!=&apos;ligáza&apos;∧trieda_nazov!=&apos;transferáza&apos;)</relacni_algebra>
+                            <sql>SELECT DISTINCT *
+FROM ENZYM
+WHERE trieda_nazov != &apos;hydroláza&apos; AND trieda_nazov != &apos;ligáza&apos; AND trieda_nazov != &apos;transferáza&apos;;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D9">
+                        <popis_dotazu>
+                                <para>koľko enzýmov obsahuje predmet Biochémia II ?</para>
+                        </popis_dotazu>
+                            <sql>SELECT COUNT(*)
+FROM enzym e
+JOIN enzym_predmet ep ON ep.id_enzym = e.id_enzym
+WHERE predmet_nazov = &apos;biochémia II&apos;;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D10">
+                        <popis_dotazu>
+                                <para>Zoznam všetkých chorôb, ktorých nefungujúce enzýmy sú v triede oxidoreduktáz  .</para>
+                        </popis_dotazu>
+                            <relacni_algebra>{enzym (trieda_nazov=&apos;oxidoreduktáza&apos; )*&gt;enzym_reakcia*&gt;biochemicky_dej_reakcia*&gt;choroba}[choroba.nazov]</relacni_algebra>
+                            <sql>SELECT DISTINCT ch.nazov
+FROM choroba ch
+JOIN biochemicky_dej_reakcia bdr ON ch.id_dej = bdr.id_dej
+JOIN enzym_reakcia er ON er.id_reakcia = bdr.id_reakcia
+JOIN enzym e ON er.id_enzym = e.id_enzym
+WHERE trieda_nazov=&apos;oxidoreduktáza&apos;;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D12">
+                        <popis_dotazu>
+                                <para>Vypíš počty enzýmov v jednotlivých triedach. Zostupne.</para>
+                        </popis_dotazu>
+                            <sql>SELECT COUNT(id_enzym), trieda_nazov
+FROM enzym
+GROUP BY trieda_nazov
+ORDER BY COUNT(id_enzym) DESC;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D13">
+                        <popis_dotazu>
+                                <para>Vypiš všetky atribúty enzýmov, ktoré nie sú učené ani v jednom predmete.</para>
+                        </popis_dotazu>
+                            <relacni_algebra>enzym
+\
+{enzym_predmet*&gt;enzym}</relacni_algebra>
+                            <sql>SELECT DISTINCT  	id_enzym, trieda_nazov, nazov, cas_cislo
+from enzym 
+natural join (SELECT DISTINCT id_enzym
+from enzym
+
+EXCEPT
+
+SELECT DISTINCT id_enzym
+from enzym_predmet)
+;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D14">
+                        <popis_dotazu>
+                                <para>kontrola(Vypíš biochemické dráhy, ktoré sú učené vo všetkých predmetoch ako bioDrahy. D25)
+
+
+</para>
+                        </popis_dotazu>
+                            <sql>SELECT DISTINCT predmet_nazov
+FROM predmet
+
+EXCEPT
+
+SELECT DISTINCT predmet_nazov
+FROM predmet 
+    JOIN enzym_predmet using (predmet_nazov)
+    JOIN enzym_reakcia using (id_enzym)
+    JOIN biochemicky_dej_reakcia using (id_reakcia)
+    JOIN biochemicky_dej using (id_dej)
+
+    WHERE nazov = (SELECT DISTINCT nazov 
+    FROM (
+        SELECT DISTINCT nazov
+        FROM biochemicky_dej
+
+    EXCEPT
+        SELECT nazov
+        FROM(
+        (    SELECT DISTINCT nazov, predmet_nazov
+        FROM biochemicky_dej
+        JOIN biochemicky_dej_reakcia using (id_dej)
+        JOIN enzym_reakcia using (id_reakcia)
+        CROSS JOIN enzym_predmet 
+        EXCEPT
+            SELECT DISTINCT nazov, predmet_nazov
+        FROM biochemicky_dej
+        JOIN biochemicky_dej_reakcia using (id_dej)
+        JOIN enzym_reakcia using (id_reakcia)
+        JOIN enzym_predmet using (id_enzym)
+    ))
+    
+)
+    
+);
+
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D15">
+                        <popis_dotazu>
+                                <para>Zoznam enzýmov, ktoré majú v pridanej štruktúre ako koeným NADH a ktoré sa vyučujú v mikrobiológia.</para>
+                        </popis_dotazu>
+                            <sql>SELECT DISTINCT id_enzym, trieda_nazov, nazov, cas_cislo
+from enzym
+JOIN enzym_pridana_struktura using (id_enzym) 
+JOIN pridana_struktura using (id_pridana_struktura) 
+where koenzym=&apos;NADH&apos;
+UNION
+
+
+SELECT DISTINCT  	id_enzym, trieda_nazov, nazov, cas_cislo
+from enzym
+JOIN enzym_predmet using (id_enzym) where predmet_nazov=&apos;mikrobiológia&apos;
+;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D16">
+                        <popis_dotazu>
+                                <para>Vypiš všechny názov enzýmu a názov predmetu kde sa učia, vrátane enzýmov, ktoré sa nikde neučia a predmetov,  v ktorých sa nič neučí.</para>
+                        </popis_dotazu>
+                            <sql>begin;
+--need to delete from enzym_predmet all enzymes that are in one subject
+DELETE FROM enzym_predmet
+WHERE predmet_nazov = &apos;mikrobiológia&apos;;
+
+SELECT DISTINCT e.nazov, p.predmet_nazov
+FROM enzym e
+FULL OUTER JOIN  enzym_predmet ep ON ep.id_enzym=e.id_enzym 
+FULL OUTER JOIN predmet p ON ep.predmet_nazov=p.predmet_nazov ;
+
+rollback;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D17">
+                        <popis_dotazu>
+                                <para>Vypíš všetky názvy enzýmov a ich triedy. Vypíš aj triedy, ktoré nemajú enzým.</para>
+                        </popis_dotazu>
+                            <sql>SELECT  DISTINCT e.nazov, t.trieda_nazov
+FROM enzym e
+RIGHT JOIN trieda t ON (t.trieda_nazov=e.trieda_nazov);</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D18">
+                        <popis_dotazu>
+                                <para>Pre každú biochemickú dráhu  vypíš jej názov ako NazovBiochemickyDej a počet reakcií koľko sa v nej nachdáza ako pocetReakcii, zoraď podľa pocetReakcii zostupne.</para>
+                        </popis_dotazu>
+                            <sql>SELECT DISTINCT nazov AS NazovBiochemickyDej, (SELECT COUNT (*) from biochemicky_dej_reakcia bdr WHERE bdr.id_dej=bd.id_dej)
+as pocetReakcii
+FROM biochemicky_dej bd
+ORDER BY pocetReakcii DESC
+;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D19">
+                        <popis_dotazu>
+                                <para>Vyber enzýmy, ktoré nie sú v triede ligáz a zároveň sa učia aspoň v Biochémií I .</para>
+                        </popis_dotazu>
+                            <sql>SELECT DISTINCT id_enzym, trieda_nazov, nazov, cas_cislo
+FROM enzym
+JOIN trieda using (trieda_nazov)
+WHERE trieda_nazov !=&apos;ligáza&apos;
+
+INTERSECT
+
+SELECT DISTINCT id_enzym, trieda_nazov, nazov, cas_cislo
+FROM enzym
+JOIN enzym_predmet using (id_enzym)
+JOIN predmet using (predmet_nazov)
+WHERE predmet_nazov =&apos;biochémia I&apos;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D20">
+                        <popis_dotazu>
+                                <para>Názov choroby a primárnych príznakov, ktoré nespôsobuje porucha v močovinovom cykle .</para>
+                        </popis_dotazu>
+                            <sql>SELECT DISTINCT nazov,primarny_priznak
+FROM CHOROBA
+WHERE NOT EXISTS (
+    SELECT DISTINCT 1
+    FROM (
+        SELECT DISTINCT *
+        FROM BIOCHEMICKY_DEJ
+        WHERE nazov = &apos;močovinový cyklus&apos;
+    ) R1
+    WHERE R1.id_dej = CHOROBA.id_dej
+);
+
+
+SELECT DISTINCT ch.nazov,ch.primarny_priznak
+FROM CHOROBA ch
+JOIN biochemicky_dej bd using (id_dej)
+WHERE bd.nazov != &apos;močovinový cyklus&apos;;
+
+SELECT DISTINCT ch.nazov,ch.primarny_priznak
+FROM CHOROBA ch
+JOIN biochemicky_dej bd using (id_dej)
+EXCEPT
+SELECT DISTINCT ch.nazov,ch.primarny_priznak
+FROM CHOROBA ch
+JOIN biochemicky_dej bd using (id_dej)
+WHERE bd.nazov = &apos;močovinový cyklus&apos;;
+
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D21">
+                        <popis_dotazu>
+                                <para>Vypíš počty enzýmov v jendotlivých predmetoch zostupne, a len tie v ktorých je viac ako 4 enzýmy a nepatria do triedy hydroláza.</para>
+                        </popis_dotazu>
+                            <sql>SELECT DISTINCT COUNT(id_enzym), predmet_nazov
+FROM enzym
+JOIN enzym_predmet using (id_enzym)
+WHERE trieda_nazov != &apos;hydroláza&apos;
+GROUP BY predmet_nazov
+HAVING COUNT(id_enzym)&gt;4
+ORDER BY COUNT(id_enzym) DESC;;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D22">
+                        <popis_dotazu>
+                                <para>Vytvor view enzymiSoVsetkymiInfo, ktoré majú záznamy vo všetkých entitách.
+
+Spočítaj koľko je takýchro enzýmov.</para>
+                        </popis_dotazu>
+                            <sql>create or replace view enzymiSoVsetkymiInfo as
+SELECT DISTINCT id_enzym, trieda_nazov, nazov, cas_cislo
+FROM enzym
+JOIN enzym_reakcia using (id_enzym)
+JOIN enzym_pridana_struktura using (id_enzym)
+JOIN enzym_predmet using (id_enzym)
+JOIN enzym_miesto using (id_enzym)
+JOIN biochemicky_dej_reakcia using (id_reakcia)
+;
+
+
+SELECT * FROM enzymiSoVsetkymiInfo;
+SELECT COUNT(id_enzym) FROM enzymiSoVsetkymiInfo;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D23">
+                        <popis_dotazu>
+                                <para>Pridaj do tabuľky enzym_miesto riadok s najvyšším možným id_enzym a id_miesto aké ešte nieje použité v tejto tabuľke. </para>
+                        </popis_dotazu>
+                            <sql>SELECT DISTINCT *
+FROM  enzym_miesto
+ORDER BY id_enzym DESC, id_miesto DESC;
+
+
+begin;
+Insert into enzym_miesto
+SELECT id_enzym, id_miesto
+FROM
+(
+    SELECT enzym.id_enzym, enzym_miesto.id_miesto
+    FROM enzym
+    CROSS JOIN enzym_miesto 
+    
+    EXCEPT 
+    
+    SELECT enzym.id_enzym, enzym_miesto.id_miesto
+    FROM enzym
+    JOIN enzym_miesto ON enzym.id_enzym = enzym_miesto.id_enzym)
+
+ORDER BY id_enzym DESC, id_miesto DESC
+limit 1
+
+;
+SELECT *
+FROM  enzym_miesto
+ORDER BY id_enzym DESC, id_miesto DESC;
+rollback;
+
+
+
+
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D24">
+                        <popis_dotazu>
+                                <para>Zistilo sa, že choroba, ktorú spôsobuje porucha v močovinovom cykle sa má volať len &apos;OTCD&apos;. Treba ju premenovať.</para>
+                        </popis_dotazu>
+                            <sql>SELECT DISTINCT ch.nazov
+FROM choroba ch
+JOIN biochemicky_dej bd using (id_dej)
+WHERE bd.nazov = &apos;močovinový cyklus&apos;;
+
+begin;
+
+update choroba
+set nazov = &apos;OTCD&apos;
+where id_dej in (
+SELECT DISTINCT id_dej
+FROM biochemicky_dej 
+WHERE nazov = &apos;močovinový cyklus&apos;);
+
+
+SELECT DISTINCT ch.nazov
+FROM choroba ch
+JOIN biochemicky_dej bd using (id_dej)
+WHERE bd.nazov = &apos;močovinový cyklus&apos;;
+
+rollback;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D25">
+                        <popis_dotazu>
+                                <para>Zmaž enzým ktorý sa neučí v žiadnom predmete. </para>
+                        </popis_dotazu>
+                            <sql>begin;
+SELECT DISTINCT id_enzym
+from enzym;
+
+
+delete from enzym where id_enzym in(
+SELECT DISTINCT id_enzym
+from enzym
+
+EXCEPT
+
+SELECT DISTINCT id_enzym
+from enzym
+JOIN enzym_predmet using (id_enzym));
+
+
+SELECT DISTINCT id_enzym
+from enzym;
+rollback;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D26">
+                        <popis_dotazu>
+                                <para>Vypíš biochemické dráhy, ktoré sú učené vo všetkých predmetoch ako bioDrahy.</para>
+                        </popis_dotazu>
+                            <relacni_algebra>{{enzym_predmet*enzym_reakcia*biochemicky_dej_reakcia*biochemicky_dej}[nazov, predmet_nazov]÷predmet[predmet_nazov]}[nazov-&gt;bioDrahy]</relacni_algebra>
+                            <sql>SELECT DISTINCT nazov AS bioDrahy
+FROM (
+    SELECT DISTINCT nazov
+    FROM biochemicky_dej
+
+    EXCEPT
+    SELECT nazov
+    FROM(
+    (    SELECT DISTINCT nazov, predmet_nazov
+    FROM biochemicky_dej
+    JOIN biochemicky_dej_reakcia using (id_dej)
+    JOIN enzym_reakcia using (id_reakcia)
+    CROSS JOIN enzym_predmet 
+    EXCEPT
+        SELECT DISTINCT nazov, predmet_nazov
+    FROM biochemicky_dej
+    JOIN biochemicky_dej_reakcia using (id_dej)
+    JOIN enzym_reakcia using (id_reakcia)
+    JOIN enzym_predmet using (id_enzym)
+    ))
+    
+);
+</sql>
+                    </dotaz>
+            </dotazy>
+            <pokryti_dotazu>
+                        <radek>
+                            <kategorie>A</kategorie>
+                            <odkazy>
+                                    <link url="#D3">D3</link>
+                                    <link url="#D5">D5</link>
+                                    <link url="#D6">D6</link>
+                                    <link url="#D7">D7</link>
+                                    <link url="#D9">D9</link>
+                                    <link url="#D10">D10</link>
+                                    <link url="#D13">D13</link>
+                                    <link url="#D14">D14</link>
+                                    <link url="#D15">D15</link>
+                                    <link url="#D16">D16</link>
+                                    <link url="#D17">D17</link>
+                                    <link url="#D19">D19</link>
+                                    <link url="#D20">D20</link>
+                                    <link url="#D22">D22</link>
+                                    <link url="#D23">D23</link>
+                                    <link url="#D24">D24</link>
+                                    <link url="#D25">D25</link>
+                                    <link url="#D26">D26</link>
+                            </odkazy>
+                            <kategorie_popis>A - Pozitivní dotaz nad spojením alespoň dvou tabulek</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>AR</kategorie>
+                            <odkazy>
+                                    <link url="#D3">D3</link>
+                                    <link url="#D5">D5</link>
+                                    <link url="#D6">D6</link>
+                                    <link url="#D7">D7</link>
+                                    <link url="#D10">D10</link>
+                                    <link url="#D13">D13</link>
+                                    <link url="#D26">D26</link>
+                            </odkazy>
+                            <kategorie_popis>A (RA) - Pozitivní dotaz nad spojením alespoň dvou tabulek</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>B</kategorie>
+                            <odkazy>
+                                    <link url="#D13">D13</link>
+                            </odkazy>
+                            <kategorie_popis>B - Negativní dotaz nad spojením alespoň dvou tabulek</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>C</kategorie>
+                            <odkazy>
+                                    <link url="#D4">D4</link>
+                            </odkazy>
+                            <kategorie_popis>C - Vyber ty, kteří mají vztah POUZE k ...</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>D1</kategorie>
+                            <odkazy>
+                                    <link url="#D5">D5</link>
+                                    <link url="#D26">D26</link>
+                            </odkazy>
+                            <kategorie_popis>D1 - Vyber ty, kteří/které jsou ve vztahu se všemi - dotaz s univerzální kvantifikací</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>D2</kategorie>
+                            <odkazy>
+                                    <link url="#D14">D14</link>
+                            </odkazy>
+                            <kategorie_popis>D2 - Kontrola výsledku dotazu z kategorie D1</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>F1</kategorie>
+                            <odkazy>
+                                    <link url="#D3">D3</link>
+                                    <link url="#D5">D5</link>
+                                    <link url="#D6">D6</link>
+                                    <link url="#D7">D7</link>
+                                    <link url="#D9">D9</link>
+                                    <link url="#D10">D10</link>
+                                    <link url="#D23">D23</link>
+                            </odkazy>
+                            <kategorie_popis>F1 - JOIN ON</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>F1R</kategorie>
+                            <odkazy>
+                                    <link url="#D3">D3</link>
+                                    <link url="#D5">D5</link>
+                                    <link url="#D6">D6</link>
+                                    <link url="#D7">D7</link>
+                                    <link url="#D10">D10</link>
+                            </odkazy>
+                            <kategorie_popis>F1 (RA) - JOIN ON</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>F2</kategorie>
+                            <odkazy>
+                                    <link url="#D4">D4</link>
+                                    <link url="#D13">D13</link>
+                                    <link url="#D14">D14</link>
+                                    <link url="#D15">D15</link>
+                                    <link url="#D19">D19</link>
+                                    <link url="#D20">D20</link>
+                                    <link url="#D21">D21</link>
+                                    <link url="#D22">D22</link>
+                                    <link url="#D24">D24</link>
+                                    <link url="#D25">D25</link>
+                                    <link url="#D26">D26</link>
+                            </odkazy>
+                            <kategorie_popis>F2 - NATURAL JOIN|JOIN USING</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>F2R</kategorie>
+                            <odkazy>
+                                    <link url="#D4">D4</link>
+                                    <link url="#D13">D13</link>
+                                    <link url="#D26">D26</link>
+                            </odkazy>
+                            <kategorie_popis>F2 (RA) - NATURAL JOIN|JOIN USING</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>F3</kategorie>
+                            <odkazy>
+                                    <link url="#D5">D5</link>
+                                    <link url="#D14">D14</link>
+                                    <link url="#D23">D23</link>
+                                    <link url="#D26">D26</link>
+                            </odkazy>
+                            <kategorie_popis>F3 - CROSS JOIN</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>F3R</kategorie>
+                            <odkazy>
+                                    <link url="#D5">D5</link>
+                                    <link url="#D26">D26</link>
+                            </odkazy>
+                            <kategorie_popis>F3 (RA) - CROSS JOIN</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>F4</kategorie>
+                            <odkazy>
+                                    <link url="#D17">D17</link>
+                            </odkazy>
+                            <kategorie_popis>F4 - LEFT|RIGHT OUTER JOIN</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>F5</kategorie>
+                            <odkazy>
+                                    <link url="#D16">D16</link>
+                            </odkazy>
+                            <kategorie_popis>F5 - FULL (OUTER) JOIN</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>G1</kategorie>
+                            <odkazy>
+                                    <link url="#D2">D2</link>
+                                    <link url="#D14">D14</link>
+                                    <link url="#D20">D20</link>
+                                    <link url="#D24">D24</link>
+                                    <link url="#D25">D25</link>
+                            </odkazy>
+                            <kategorie_popis>G1 - Vnořený dotaz v klauzuli WHERE</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>G1R</kategorie>
+                            <odkazy>
+                                    <link url="#D2">D2</link>
+                            </odkazy>
+                            <kategorie_popis>G1 (RA) - Vnořený dotaz v klauzuli WHERE</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>G2</kategorie>
+                            <odkazy>
+                                    <link url="#D2">D2</link>
+                                    <link url="#D5">D5</link>
+                                    <link url="#D14">D14</link>
+                                    <link url="#D20">D20</link>
+                                    <link url="#D23">D23</link>
+                                    <link url="#D26">D26</link>
+                            </odkazy>
+                            <kategorie_popis>G2 - Vnořený dotaz v klauzuli FROM</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>G2R</kategorie>
+                            <odkazy>
+                                    <link url="#D2">D2</link>
+                                    <link url="#D5">D5</link>
+                                    <link url="#D26">D26</link>
+                            </odkazy>
+                            <kategorie_popis>G2 (RA) - Vnořený dotaz v klauzuli FROM</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>G3</kategorie>
+                            <odkazy>
+                                    <link url="#D18">D18</link>
+                            </odkazy>
+                            <kategorie_popis>G3 - Vnořený dotaz v klauzuli SELECT</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>G4</kategorie>
+                            <odkazy>
+                                    <link url="#D2">D2</link>
+                                    <link url="#D20">D20</link>
+                            </odkazy>
+                            <kategorie_popis>G4 - Vztažený vnořený dotaz (EXISTS, NOT EXISTS)</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>G4R</kategorie>
+                            <odkazy>
+                                    <link url="#D2">D2</link>
+                            </odkazy>
+                            <kategorie_popis>G4 (RA) - Vztažený vnořený dotaz (EXISTS, NOT EXISTS)</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>H1</kategorie>
+                            <odkazy>
+                                    <link url="#D15">D15</link>
+                            </odkazy>
+                            <kategorie_popis>H1 - Množinové sjednocení - UNION</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>H2</kategorie>
+                            <odkazy>
+                                    <link url="#D4">D4</link>
+                                    <link url="#D5">D5</link>
+                                    <link url="#D6">D6</link>
+                                    <link url="#D13">D13</link>
+                                    <link url="#D14">D14</link>
+                                    <link url="#D20">D20</link>
+                                    <link url="#D23">D23</link>
+                                    <link url="#D25">D25</link>
+                                    <link url="#D26">D26</link>
+                            </odkazy>
+                            <kategorie_popis>H2 - Množinový rozdíl - MINUS nebo EXCEPT</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>H2R</kategorie>
+                            <odkazy>
+                                    <link url="#D4">D4</link>
+                                    <link url="#D5">D5</link>
+                                    <link url="#D6">D6</link>
+                                    <link url="#D13">D13</link>
+                                    <link url="#D26">D26</link>
+                            </odkazy>
+                            <kategorie_popis>H2 (RA) - Množinový rozdíl - MINUS nebo EXCEPT</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>H3</kategorie>
+                            <odkazy>
+                                    <link url="#D19">D19</link>
+                            </odkazy>
+                            <kategorie_popis>H3 - Množinový průnik - INTERSECT</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>I1</kategorie>
+                            <odkazy>
+                                    <link url="#D9">D9</link>
+                                    <link url="#D12">D12</link>
+                                    <link url="#D18">D18</link>
+                                    <link url="#D21">D21</link>
+                                    <link url="#D22">D22</link>
+                            </odkazy>
+                            <kategorie_popis>I1 - Agregační funkce (count|sum|min|max|avg)</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>I2</kategorie>
+                            <odkazy>
+                                    <link url="#D12">D12</link>
+                                    <link url="#D21">D21</link>
+                            </odkazy>
+                            <kategorie_popis>I2 - Agregační funkce nad seskupenými řádky - GROUP BY (HAVING)</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>J</kategorie>
+                            <odkazy>
+                                    <link url="#D20">D20</link>
+                            </odkazy>
+                            <kategorie_popis>J - Stejný dotaz ve třech různých formulacích SQL</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>K</kategorie>
+                            <odkazy>
+                                    <link url="#D21">D21</link>
+                            </odkazy>
+                            <kategorie_popis>K - Všechny klauzule v 1 dotazu - SELECT FROM WHERE GROUP BY HAVING ORDER BY</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>L</kategorie>
+                            <odkazy>
+                                    <link url="#D22">D22</link>
+                            </odkazy>
+                            <kategorie_popis>L - VIEW</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>M</kategorie>
+                            <odkazy>
+                                    <link url="#D22">D22</link>
+                            </odkazy>
+                            <kategorie_popis>M - Dotaz nad pohledem</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>N</kategorie>
+                            <odkazy>
+                                    <link url="#D23">D23</link>
+                            </odkazy>
+                            <kategorie_popis>N - INSERT, který vloží do některé tabulky množinu řádků, které jsou vybrány dotazem z vybraných tabulek (příkaz INSERT, ve kterém je klauzule VALUES nahrazena vnořeným poddotazem.</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>O</kategorie>
+                            <odkazy>
+                                    <link url="#D24">D24</link>
+                            </odkazy>
+                            <kategorie_popis>O - UPDATE s vnořeným SELECT příkazem</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>P</kategorie>
+                            <odkazy>
+                                    <link url="#D25">D25</link>
+                            </odkazy>
+                            <kategorie_popis>P - DELETE s vnořeným SELECT příkazem</kategorie_popis>
+                        </radek>
+            </pokryti_dotazu>
+        </queries>
+        <scripts>
+            <title>Scripts</title>
+            <para>
+                <link url="./create.sql">create.sql</link>
+            </para>
+            <para>
+                <link url="./insert.sql">insert.sql</link>
+            </para>
+        </scripts>
+        <conclussions>
+            <title>Závěr</title>
+                    <para>S databázami som prvýkrát robila na až na tomto predmete, preto oceňujem mnoho návodov, videí a celkovo veľmi dobrom vedení počas semestrálnej práce. Nemala som ani raz problém, že by som si musela niečo hľadať v iných zdrojoch ako je Courses a portál DBS. Téma enzýmov sa ukázala ako zákerná vo vytváraní insert scriptu, keďže som nemohla využiť bežný generátor, avšak aspoň som si zopakovala získané znalosti z predošlých predmetov, čo nikdy nie je na škodu. Taktiež bola tvorba semestrálnej práce vynikajúca príprava na zápočet. Celkovo sa mi semestrálna práca robila dobre, strávila som na nej podľa môjho názoru primeraný čas a za ten som si mohla vyskúšať mnohé nástroje na vytváranie databáz. </para>
+        </conclussions>
+        <references>
+            <title>Zdroje</title>
+                    <para>[1] Stránky předmětu DBS.BI-DBS FIT ČVUT Course Pages [online]. FIT ČVUT, [cit. 20.04.2024]. Dostupné z: https://courses.fit.cvut.cz</para>
+                    <para></para>
+                    <para>[2] QUAST, Karel: .Vzorová semestrální práce [online]. FIT ČVUT, 2017, [cit. 20.04.2024]. Dostupné z: https://users.fit.cvut.cz/~hunkajir/dbs/main.xml</para>
+                    <para></para>
+                    <para>[3] HUNKA, Jiří: .Vzorová semestrální práce [online]. FIT ČVUT, [cit. 20.04.2024]. Dostupné z: https://users.fit.cvut.cz/~hunkajir/dbs2/main.xml</para>
+                    <para></para>
+                    <para>[4] VALENTA, Michal; HALAŠKA, Ivan; et al.: Původní (stará) verze &quot;vzorové&quot; semestrální práce [online]. FIT ČVUT, 2010, [cit. 20.04.2024] Dostupné z: https://users.fit.cvut.cz/~valenta/BI-DBS/semestralka/ukazka/main.xml</para>
+                    <para></para>
+                    <para>[5] The PostgreSQL Global Development Group. PostgreSQL 12.7 Documentation [online]. PostgreSQL, 2021, [cit. 20.04.2024]. Dostupné z: https://www.postgresql.org/files/documentation/pdf/12/postgresql-12-A4.pdf</para>
+                    <para></para>
+                    <para>[6]  KODÍČEK, M., VALENTOVÁ, O., &amp; HYNEK, R. (2018). Biochemie - chemický pohled na biologický svět (2nd ed.). VŠCHT Praha. ISBN 978-80-7592-013-3.</para>
+                    <para></para>
+                    <para>[7]  [Wikipedia]. (2024, April 20). Enzyme. Retrieved April 20, 2024, from https://en.wikipedia.org/wiki/Enzyme</para>
+                    <para></para>
+        </references>
+    </content>
+</sproject>
